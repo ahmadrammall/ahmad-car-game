@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ahmad's car game</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: Arial, Helvetica, sans-serif;
+      background: radial-gradient(circle at top, #1d2d44, #08111c 55%, #03070c);
+      color: white;
+    }
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .hidden { display: none !important; }
+    #app {
+      width: 100%;
+      height: 100%;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #layout {
+      width: min(1000px, 100%);
+      display: grid;
+      grid-template-columns: 560px 230px;
+      gap: 16px;
+      align-items: start;
+    }
+    #gameWrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    #game {
+      position: relative;
+      width: 560px;
+      height: 620px;
+      overflow: hidden;
+      border-radius: 24px;
+      border: 1px solid rgba(255,255,255,0.1);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+      background: linear-gradient(to bottom, #0c1521, #0a1119);
+    }
+    .side {
+      border-radius: 24px;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: linear-gradient(180deg, rgba(18,26,38,0.96), rgba(8,14,22,0.96));
+      padding: 16px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+    }
+    .title { font-size: 30px; font-weight: 900; margin-bottom: 8px; }
+    .desc { color: #c2d0df; font-size: 12px; line-height: 1.5; margin-bottom: 12px; }
+    .card {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 18px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .label {
+      color: #94a7ba;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      margin-bottom: 4px;
+    }
+    .value { font-size: 28px; font-weight: 900; }
+    .yellow { color: #ffd34d; }
+    .green { color: #6fffaa; }
+    .blue { color: #6ec8ff; }
+    .rules {
+      border-top: 1px solid rgba(255,255,255,0.1);
+      padding-top: 12px;
+      color: #c2d0df;
+      font-size: 12px;
+      line-height: 1.7;
+    }
+
+    .grass-left, .grass-right {
+      position: absolute;
+      top: 0;
+      width: 56px;
+      height: 100%;
+      background: linear-gradient(to bottom, #083019, #0d4b26);
+    }
+    .grass-left { left: 0; }
+    .grass-right { right: 0; }
+    .road {
+      position: absolute;
+      left: 56px;
+      top: 0;
+      width: 448px;
+      height: 100%;
+      background: linear-gradient(to bottom, #657284, #4e5867);
+      border-left: 6px solid rgba(80,250,123,0.22);
+      border-right: 6px solid rgba(80,250,123,0.22);
+    }
+    .road-line {
+      position: absolute;
+      width: 8px;
+      height: 48px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.95);
+    }
+    .device-pill {
+      position: absolute;
+      left: 12px;
+      top: 12px;
+      z-index: 50;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: rgba(0,0,0,0.35);
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .player {
+      position: absolute;
+      width: 66px;
+      height: 122px;
+      top: 452px;
+      z-index: 30;
+      transition: left 100ms ease-out;
+    }
+    .player-ring {
+      position: absolute;
+      inset: -7px;
+      border-radius: 24px;
+      border: 3px dashed var(--glow);
+    }
+    .player-body {
+      position: absolute;
+      inset: 0;
+      border-radius: 20px;
+      background: var(--body);
+      border: 4px solid var(--border);
+      box-shadow: 0 0 20px var(--glow);
+    }
+    .player-window1 {
+      position: absolute;
+      left: 10px; right: 10px; top: 10px; height: 18px;
+      border-radius: 10px; background: rgba(255,255,255,0.95);
+    }
+    .player-window2 {
+      position: absolute;
+      left: 13px; right: 13px; top: 36px; height: 38px;
+      border-radius: 14px; background: rgba(255,255,255,0.82);
+    }
+    .wheel { position: absolute; width: 12px; height: 24px; border-radius: 10px; background: #111; }
+    .w1 { left: -6px; top: 15px; }
+    .w2 { right: -6px; top: 15px; }
+    .w3 { left: -6px; bottom: 15px; }
+    .w4 { right: -6px; bottom: 15px; }
+    .player-accent {
+      position: absolute;
+      left: 10px; right: 10px; bottom: 10px; height: 12px;
+      border-radius: 8px; background: var(--accent);
+    }
+    .player-text {
+      position: absolute;
+      left: 0; right: 0; top: 47px;
+      text-align: center; font-size: 18px; font-weight: 900; color: #102313;
+    }
+
+    .zombie {
+      position: absolute;
+      width: 50px;
+      height: 76px;
+      z-index: 20;
+    }
+    .z-head {
+      position: absolute; left: 9px; top: 0; width: 30px; height: 30px;
+      border-radius: 50%; background: #95ff6f; border: 3px solid #3b612c;
+    }
+    .z-eye { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: #111; top: 10px; }
+    .ze1 { left: 16px; } .ze2 { left: 28px; }
+    .z-body { position: absolute; left: 17px; top: 28px; width: 16px; height: 24px; border-radius: 8px; background: #446f35; }
+    .z-arm, .z-leg { position: absolute; background: #95ff6f; border-radius: 8px; }
+    .z-arm { width: 10px; height: 6px; top: 34px; }
+    .za1 { left: 6px; } .za2 { right: 6px; }
+    .z-leg { width: 6px; height: 18px; top: 50px; }
+    .zl1 { left: 19px; } .zl2 { right: 19px; }
+
+    .coin {
+      position: absolute;
+      width: 28px; height: 28px; border-radius: 50%; z-index: 18;
+      background: radial-gradient(circle at 30% 30%, #fff3a8, #ffd44f 55%, #cc8f00 100%);
+      border: 3px solid #ffe79d; box-shadow: 0 0 18px rgba(255,212,79,0.35);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 900; color: #8f6300;
+    }
+
+    #overlay {
+      position: absolute; inset: 0; z-index: 60;
+      background: rgba(0,0,0,0.45);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 16px;
+    }
+    #overlayTitle { font-size: 52px; font-weight: 900; margin-bottom: 12px; }
+    #overlayText { font-size: 18px; color: #dce7f3; margin-bottom: 8px; }
+    #overlayPhrase { font-size: 28px; font-weight: 900; margin-bottom: 20px; }
+
+    .btn {
+      border: none;
+      border-radius: 18px;
+      padding: 14px 26px;
+      font-size: 18px;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform .12s ease, opacity .12s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:active { transform: scale(0.98); }
+    .green-btn { background: #50fa7b; color: #082612; }
+    .blue-btn { background: #6ec8ff; color: #08233a; }
+    .gray-btn { background: rgba(255,255,255,0.12); color: white; border: 1px solid rgba(255,255,255,0.12); }
+    .selected { box-shadow: 0 0 0 4px rgba(80,250,123,0.25); }
+
+    #phoneControls {
+      display: none;
+      margin-top: 12px;
+      gap: 20px;
+      justify-content: center;
+    }
+    .touch-btn {
+      border: none;
+      border-radius: 18px;
+      padding: 16px 28px;
+      background: white;
+      color: black;
+      font-size: 28px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    }
+
+    .screen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 16px;
+      background: radial-gradient(circle at top, #223553, #05080d 70%);
+    }
+    .screen h1 { font-size: 46px; margin: 0 0 12px; }
+    .screen p { color: #c2d0df; margin: 0 0 18px; font-size: 16px; }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+
+    @media (max-width: 900px) {
+      body { overflow: auto; }
+      #app { align-items: flex-start; }
+      #layout { grid-template-columns: 1fr; justify-items: center; }
+      .side { width: 560px; max-width: 100%; }
+    }
+    @media (max-width: 620px) {
+      #app { padding: 8px; }
+      #layout { width: 100%; }
+      #game { transform: scale(0.9); transform-origin: top center; margin-bottom: -40px; }
+      .side { width: 100%; }
+      .screen h1 { font-size: 36px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="deviceScreen" class="screen">
+    <h1>Ahmad's car game</h1>
+    <p>Choose your device first.</p>
+    <div class="row">
+      <button id="pcBtn" class="btn green-btn">PC Player</button>
+      <button id="phoneBtn" class="btn blue-btn">Phone Player</button>
+    </div>
+  </div>
+
+  <div id="startScreen" class="screen hidden">
+    <h1>Ahmad's car game</h1>
+    <p>Choose difficulty, then start.</p>
+    <div class="row" style="margin-bottom:18px;">
+      <button class="btn gray-btn difficulty selected" data-difficulty="easy">Easy</button>
+      <button class="btn gray-btn difficulty" data-difficulty="medium">Medium</button>
+      <button class="btn gray-btn difficulty" data-difficulty="hard">Hard</button>
+    </div>
+    <button id="startBtn" class="btn green-btn">Start Game</button>
+  </div>
+
+  <div id="app">
+    <div id="layout">
+      <div id="gameWrap">
+        <div id="game">
+          <div class="grass-left"></div>
+          <div class="grass-right"></div>
+          <div class="road"></div>
+          <div class="device-pill" id="devicePill"></div>
+          <div id="roadLines"></div>
+
+          <div id="player" class="player">
+            <div class="player-ring"></div>
+            <div class="player-body"></div>
+            <div class="player-window1"></div>
+            <div class="player-window2"></div>
+            <div class="wheel w1"></div>
+            <div class="wheel w2"></div>
+            <div class="wheel w3"></div>
+            <div class="wheel w4"></div>
+            <div class="player-accent"></div>
+            <div class="player-text"></div>
+          </div>
+
+          <div id="entities"></div>
+
+          <div id="overlay">
+            <div id="overlayTitle"></div>
+            <div id="overlayText"></div>
+            <div id="overlayPhrase"></div>
+            <button id="restartBtn" class="btn green-btn">Restart</button>
+          </div>
+        </div>
+
+        <div id="phoneControls">
+          <button id="leftTouch" class="touch-btn">⬅</button>
+          <button id="rightTouch" class="touch-btn">➡</button>
+        </div>
+      </div>
+
+      <div class="side">
+        <div class="title">Ahmad's car game</div>
+        <div class="desc">Dodge zombies, collect coins, and upgrade your ride every 5 coins. Open this file in Chrome and play directly.</div>
+
+        <div class="card">
+          <div class="label">Coins</div>
+          <div class="value yellow" id="coinsValue">0 / 30</div>
+        </div>
+        <div class="card">
+          <div class="label">Car</div>
+          <div class="value green" id="carValue">Level 0</div>
+        </div>
+        <div class="card">
+          <div class="label">Difficulty</div>
+          <div class="value blue" id="difficultyValue">Easy</div>
+        </div>
+        <div class="card">
+          <div class="label">Status</div>
+          <div class="value" id="statusValue">Waiting</div>
+        </div>
+
+        <div class="rules" id="rules"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const LANES = [82, 192, 302, 412];
+    const GAME_HEIGHT = 620;
+    const UPGRADE_STEP = 5;
+    const WIN_COINS = 30;
+
+    const DIFFICULTIES = {
+      easy: { speed: 4.2, zombieSpawn: 1200, coinSpawn: 900, label: 'Easy' },
+      medium: { speed: 5.9, zombieSpawn: 860, coinSpawn: 760, label: 'Medium' },
+      hard: { speed: 7.7, zombieSpawn: 650, coinSpawn: 640, label: 'Hard' },
+    };
+
+    const THEMES = [
+      { body: 'linear-gradient(180deg,#7dffb3,#19d56f)', border: '#0b3a1f', glow: 'rgba(80,250,123,0.85)', label: 'YOU', accent: '#d9ffe8' },
+      { body: 'linear-gradient(180deg,#b8f0ff,#33b8ff)', border: '#0b2b50', glow: 'rgba(61,185,255,0.9)', label: 'L1', accent: '#e5f8ff' },
+      { body: 'linear-gradient(180deg,#ffe8b0,#ff9b2f)', border: '#5d2f04', glow: 'rgba(255,159,46,0.95)', label: 'L2', accent: '#fff1d1' },
+      { body: 'linear-gradient(180deg,#f0c2ff,#9a2eff)', border: '#43106a', glow: 'rgba(199,77,255,0.95)', label: 'L3', accent: '#f8e1ff' },
+      { body: 'linear-gradient(180deg,#ffd2e2,#ff4f87)', border: '#6b0f31', glow: 'rgba(255,95,145,0.98)', label: 'VIP', accent: '#fff0f5' },
+      { body: 'linear-gradient(180deg,#ffffff,#b8ff63)', border: '#2f6a08', glow: 'rgba(157,255,46,1)', label: 'MAX', accent: '#fbffd7' },
+    ];
+
+    const deviceScreen = document.getElementById('deviceScreen');
+    const startScreen = document.getElementById('startScreen');
+    const pcBtn = document.getElementById('pcBtn');
+    const phoneBtn = document.getElementById('phoneBtn');
+    const startBtn = document.getElementById('startBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const player = document.getElementById('player');
+    const roadLinesEl = document.getElementById('roadLines');
+    const entitiesEl = document.getElementById('entities');
+    const overlay = document.getElementById('overlay');
+    const overlayTitle = document.getElementById('overlayTitle');
+    const overlayText = document.getElementById('overlayText');
+    const overlayPhrase = document.getElementById('overlayPhrase');
+    const phoneControls = document.getElementById('phoneControls');
+    const leftTouch = document.getElementById('leftTouch');
+    const rightTouch = document.getElementById('rightTouch');
+    const coinsValue = document.getElementById('coinsValue');
+    const carValue = document.getElementById('carValue');
+    const difficultyValue = document.getElementById('difficultyValue');
+    const statusValue = document.getElementById('statusValue');
+    const rules = document.getElementById('rules');
+    const devicePill = document.getElementById('devicePill');
+    const difficultyButtons = Array.from(document.querySelectorAll('.difficulty'));
+
+    let deviceMode = null;
+    let difficulty = 'easy';
+    let lane = 1;
+    let coins = 0;
+    let upgradeLevel = 0;
+    let roadTick = 0;
+    let running = false;
+    let raf = null;
+    let zombieTimer = null;
+    let coinTimer = null;
+    let idCounter = 0;
+    let zombies = [];
+    let coinsArr = [];
+
+    function setTheme(level) {
+      const t = THEMES[Math.min(level, THEMES.length - 1)];
+      player.style.left = LANES[lane] + 'px';
+      player.style.setProperty('--body', t.body);
+      player.style.setProperty('--border', t.border);
+      player.style.setProperty('--glow', t.glow);
+      player.style.setProperty('--accent', t.accent);
+      player.querySelector('.player-text').textContent = t.label;
+    }
+
+    function updateHUD() {
+      coinsValue.textContent = `${coins} / ${WIN_COINS}`;
+      carValue.textContent = `Level ${upgradeLevel}`;
+      difficultyValue.textContent = DIFFICULTIES[difficulty].label;
+      statusValue.textContent = running ? 'Running' : statusValue.textContent;
+      devicePill.textContent = deviceMode === 'pc' ? 'PC' : 'PHONE';
+      if (deviceMode === 'pc') {
+        rules.innerHTML = `
+          <div><strong>Left Arrow</strong> = move left</div>
+          <div><strong>Right Arrow</strong> = move right</div>
+          <div>Hit a zombie = lose</div>
+          <div>Every <strong>${UPGRADE_STEP} coins</strong> = upgrade</div>
+          <div>At <strong>${WIN_COINS} coins</strong> = win</div>
+        `;
+      } else {
+        rules.innerHTML = `
+          <div><strong>⬅ button</strong> = move left</div>
+          <div><strong>➡ button</strong> = move right</div>
+          <div>Hit a zombie = lose</div>
+          <div>Every <strong>${UPGRADE_STEP} coins</strong> = upgrade</div>
+          <div>At <strong>${WIN_COINS} coins</strong> = win</div>
+        `;
+      }
+    }
+
+    function buildRoadLines() {
+      roadLinesEl.innerHTML = '';
+      for (let i = 0; i < 18; i++) {
+        const col = i % 3;
+        const row = Math.floor(i / 3);
+        const line = document.createElement('div');
+        line.className = 'road-line';
+        line.dataset.col = col;
+        line.dataset.row = row;
+        roadLinesEl.appendChild(line);
+      }
+    }
+
+    function updateRoadLines() {
+      const xs = [154, 264, 374];
+      roadLinesEl.querySelectorAll('.road-line').forEach((line) => {
+        const col = Number(line.dataset.col);
+        const row = Number(line.dataset.row);
+        const top = ((row * 96 - 20 + roadTick) % 700) - 40;
+        line.style.left = xs[col] + 'px';
+        line.style.top = top + 'px';
+      });
+    }
+
+    function moveLeft() {
+      if (!running) return;
+      lane = Math.max(0, lane - 1);
+      player.style.left = LANES[lane] + 'px';
+    }
+    function moveRight() {
+      if (!running) return;
+      lane = Math.min(3, lane + 1);
+      player.style.left = LANES[lane] + 'px';
+    }
+
+    function createZombie() {
+      if (!running) return;
+      const laneIndex = Math.floor(Math.random() * 4);
+      const el = document.createElement('div');
+      el.className = 'zombie';
+      el.innerHTML = `
+        <div class="z-head"></div>
+        <div class="z-eye ze1"></div>
+        <div class="z-eye ze2"></div>
+        <div class="z-body"></div>
+        <div class="z-arm za1"></div>
+        <div class="z-arm za2"></div>
+        <div class="z-leg zl1"></div>
+        <div class="z-leg zl2"></div>
+      `;
+      const item = { id: ++idCounter, type: 'zombie', x: LANES[laneIndex] + 8, y: -80, w: 50, h: 76, el };
+      zombies.push(item);
+      entitiesEl.appendChild(el);
+    }
+
+    function createCoin() {
+      if (!running) return;
+      const laneIndex = Math.floor(Math.random() * 4);
+      const el = document.createElement('div');
+      el.className = 'coin';
+      el.textContent = '$';
+      const item = { id: ++idCounter, type: 'coin', x: LANES[laneIndex] + 19, y: -40, w: 28, h: 28, el };
+      coinsArr.push(item);
+      entitiesEl.appendChild(el);
+    }
+
+    function overlaps(a, b) {
+      return !(a.x + a.w < b.x || a.x > b.x + b.w || a.y + a.h < b.y || a.y > b.y + b.h);
+    }
+
+    function endGame(isWin) {
+      running = false;
+      clearInterval(zombieTimer);
+      clearInterval(coinTimer);
+      cancelAnimationFrame(raf);
+      overlay.style.display = 'flex';
+      overlayTitle.textContent = isWin ? 'YOU WIN' : 'GAME OVER';
+      overlayText.textContent = isWin ? 'You collected enough coins.' : 'You hit a zombie.';
+      overlayPhrase.textContent = isWin ? 'Fham aalaye ya asle 😉' : 'Tfeh sho loute';
+      overlayPhrase.style.color = isWin ? '#6fffaa' : '#ff97b4';
+      statusValue.textContent = isWin ? 'Victory' : 'Tfeh sho loute';
+    }
+
+    function clearEntities() {
+      zombies.forEach(z => z.el.remove());
+      coinsArr.forEach(c => c.el.remove());
+      zombies = [];
+      coinsArr = [];
+    }
+
+    function loop() {
+      if (!running) return;
+      const speed = DIFFICULTIES[difficulty].speed;
+      const carBox = { x: LANES[lane], y: 452, w: 66, h: 122 };
+
+      roadTick = (roadTick + speed * 2) % 96;
+      updateRoadLines();
+
+      zombies = zombies.filter((z) => {
+        z.y += speed;
+        if (overlaps(carBox, z)) {
+          endGame(false);
+          return true;
+        }
+        if (z.y >= GAME_HEIGHT + 30) {
+          z.el.remove();
+          return false;
+        }
+        z.el.style.left = z.x + 'px';
+        z.el.style.top = z.y + 'px';
+        return true;
+      });
+      if (!running) return;
+
+      coinsArr = coinsArr.filter((c) => {
+        c.y += speed + 1.2;
+        if (overlaps(carBox, c)) {
+          c.el.remove();
+          coins += 1;
+          upgradeLevel = Math.min(5, Math.floor(coins / UPGRADE_STEP));
+          setTheme(upgradeLevel);
+          updateHUD();
+          if (coins >= WIN_COINS) {
+            endGame(true);
+          }
+          return false;
+        }
+        if (c.y >= GAME_HEIGHT + 24) {
+          c.el.remove();
+          return false;
+        }
+        c.el.style.left = c.x + 'px';
+        c.el.style.top = c.y + 'px';
+        return true;
+      });
+      if (!running) return;
+
+      raf = requestAnimationFrame(loop);
+    }
+
+    function startGame() {
+      lane = 1;
+      coins = 0;
+      upgradeLevel = 0;
+      roadTick = 0;
+      running = true;
+      statusValue.textContent = 'Running';
+      overlay.style.display = 'none';
+      clearEntities();
+      setTheme(upgradeLevel);
+      updateHUD();
+      updateRoadLines();
+      phoneControls.style.display = deviceMode === 'phone' ? 'flex' : 'none';
+
+      clearInterval(zombieTimer);
+      clearInterval(coinTimer);
+      cancelAnimationFrame(raf);
+      zombieTimer = setInterval(createZombie, DIFFICULTIES[difficulty].zombieSpawn);
+      coinTimer = setInterval(createCoin, DIFFICULTIES[difficulty].coinSpawn);
+      raf = requestAnimationFrame(loop);
+    }
+
+    pcBtn.addEventListener('click', () => {
+      deviceMode = 'pc';
+      deviceScreen.classList.add('hidden');
+      startScreen.classList.remove('hidden');
+      updateHUD();
+    });
+    phoneBtn.addEventListener('click', () => {
+      deviceMode = 'phone';
+      deviceScreen.classList.add('hidden');
+      startScreen.classList.remove('hidden');
+      updateHUD();
+    });
+
+    difficultyButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        difficulty = btn.dataset.difficulty;
+        difficultyButtons.forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        updateHUD();
+      });
+    });
+
+    startBtn.addEventListener('click', () => {
+      startScreen.classList.add('hidden');
+      startGame();
+    });
+    restartBtn.addEventListener('click', startGame);
+    leftTouch.addEventListener('click', moveLeft);
+    rightTouch.addEventListener('click', moveRight);
+
+    window.addEventListener('keydown', (e) => {
+      if (!running || deviceMode !== 'pc') return;
+      if (e.key === 'ArrowLeft') moveLeft();
+      if (e.key === 'ArrowRight') moveRight();
+    });
+
+    buildRoadLines();
+    setTheme(0);
+    updateHUD();
+    updateRoadLines();
+  </script>
+</body>
+</html>
